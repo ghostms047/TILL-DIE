@@ -87,6 +87,8 @@ Nothing else is needed: `ATDGameMode` builds the lobby, the location, the lighti
 
 Output: `<output>/Android_ASTC/TILLDIE-*.apk` (Development) or an `.aab` when distribution packaging is enabled.
 
+To run this packaging step on a build machine through GitHub Actions and get a downloadable APK (or a release link), see [Building the APK in CI](CI_APK.md). The same command is available as `ci/build_apk.sh`.
+
 Install for testing:
 
 ```

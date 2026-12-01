@@ -102,6 +102,7 @@ docs/                         Build guide, architecture, design, limitations
 - [Architecture](docs/ARCHITECTURE.md) — module layout, authority and replication, procedural world, audio/voice
 - [Game design](docs/GAME_DESIGN.md) — evidence, entities, equipment, maps, difficulty, economy
 - [Known limitations and TODOs](docs/TODO_AND_LIMITATIONS.md) — what is real, what is unverified, what is deliberately out of scope
+- [Building the APK in CI](docs/CI_APK.md) — self-hosted runner setup, the GitHub Actions workflow, release downloads, signing
 
 ## Credits
 
