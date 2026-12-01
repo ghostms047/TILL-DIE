@@ -1,0 +1,56 @@
+# Unreal Engine generated files
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.sln
+*.suo
+*.xcodeproj/
+*.xcworkspace/
+.vs/
+.vscode/
+.idea/
+Makefile
+CMakeLists.txt
+
+# Packaged builds
+Packaged/
+Android_ASTC/
+Android_ETC2/
+Android_Multi/
+StagedBuilds/
+
+# Local editor / device state
+*.log
+*.pdb
+*.mdb
+*.ilk
+*.obj
+*.o
+*.a
+*.so
+*.dll
+*.exe
+*.apk
+*.aab
+*.keystore
+*.jks
+*.mobileprovision
+
+# Secrets and local config overrides
+.env
+*.secret
+Config/DefaultEditorPerProjectUserSettings.ini
+Config/Local*.ini
+
+# OS noise
+.DS_Store
+Thumbs.db
+desktop.ini
