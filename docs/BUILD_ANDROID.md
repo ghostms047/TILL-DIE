@@ -11,7 +11,7 @@ TILL DIE is a **code-only** Unreal project: there are no `.umap` files to open, 
 - **Android Studio** plus the Android SDK/NDK versions UE 5.4 expects:
   - Android SDK Platform **34** (and Platform 29 for older-device testing)
   - Android SDK Build-Tools **34.0.0**
-  - Android NDK **25.1.7744987**
+  - Android NDK **r25b** (`25.1.8937393`)
   - **JDK 17**
   - CMake **3.22.1** and Ninja (installed by Android Studio)
 - **.NET SDK** for the Unreal Build Tool

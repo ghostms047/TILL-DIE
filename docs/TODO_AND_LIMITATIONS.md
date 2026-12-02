@@ -94,7 +94,7 @@ None of this blocks gameplay, and all of it is replaceable without touching game
 
 ## 12. First-build checklist
 
-1. Run `SetupAndroid` for UE 5.4 and confirm SDK 34, NDK 25.1.7744987, JDK 17.
+1. Run `SetupAndroid` for UE 5.4 and confirm SDK 34, NDK r25b (`25.1.8937393`), JDK 17.
 2. Generate project files and compile `TillDieEditor` — fix compile errors (section 1).
 3. Open the project, set **Play → Number of Players = 2**, Net Mode **Play As Listen Server**, and verify menu → host → lobby → join → mission.
 4. Package a Development ASTC arm64 APK and install on two devices on the same hotspot.

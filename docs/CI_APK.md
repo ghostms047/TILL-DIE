@@ -24,7 +24,7 @@ Any Windows, macOS, or Linux machine that can package the project from the edito
    | --- | --- | --- |
    | `UE_ROOT` | `C:\Program Files\Epic Games\UE_5.4` | Engine install; the workflow also probes default install paths |
    | `ANDROID_HOME` | `C:\Users\you\AppData\Local\Android\Sdk` | Android SDK |
-   | `NDKROOT` | `...\Android\Sdk\ndk\25.1.7744987` | NDK r25b |
+   | `NDKROOT` | `...\Android\Sdk\ndk\25.1.8937393` | NDK r25b |
    | `JAVA_HOME` | `C:\Program Files\Eclipse Adoptium\jdk-17...` | JDK 17 |
 
 4. **Install the GitHub CLI (`gh`)** and make sure it is on the runner's `PATH`; the release step uses it.
@@ -74,4 +74,4 @@ adb install -r <apk name>
 - **Compile errors.** The project has never been compiled; the first CI run is effectively the first build. Fix errors on the runner (or locally) and push. See [`TODO_AND_LIMITATIONS.md`](TODO_AND_LIMITATIONS.md) for the systems most likely to need adjustment (Slate attribute details, audio capture API, socket adapter enumeration).
 - **`Failed to load map /Engine/Maps/Entry`.** Use the empty `Boot.umap` fallback in [`BUILD_ANDROID.md`](BUILD_ANDROID.md) §4.
 - **Very long first cook.** A cold derived data cache plus ASTC shader compilation can take 30–90 minutes; later runs reuse the runner's cache. The job timeout is 300 minutes.
-- **SDK version mismatch.** If packaging complains about SDK/NDK versions, install exactly SDK 34, build-tools 34.0.0, NDK 25.1.7744987, and JDK 17 — the versions UE 5.4 expects.
+- **SDK version mismatch.** If packaging complains about SDK/NDK versions, install exactly SDK 34, build-tools 34.0.0, NDK r25b, and JDK 17 — the versions UE 5.4 expects. Note the revision number: Google's SDK repository publishes r25b as **`25.1.8937393`**; `25.1.7744987` (sometimes quoted for UE 5.4) is not downloadable there, so point `NDKROOT` at the r25b directory you actually installed.
