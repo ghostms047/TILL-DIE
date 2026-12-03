@@ -1,0 +1,54 @@
+name: Unity Compile Check
+
+# Verifies that UnityProject compiles cleanly with Unity 2022.3.62f1.
+# Uses game-ci/unity-builder with a custom buildMethod that only exits
+# successfully after compilation, so no player build or scenes are required.
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unity-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: Compile UnityProject (Unity 2022.3.62f1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Compile Unity project
+        uses: game-ci/unity-builder@v4
+        with:
+          unityVersion: 2022.3.62f1
+          targetPlatform: StandaloneLinux64
+          projectPath: UnityProject
+          buildMethod: TillDie.CompileCheck.Run
+          manualExit: true
+          buildsPath: build
+          buildName: compile-check
+
+      - name: Upload Unity log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unity-compile-log
+          path: |
+            **/Editor.log
+            **/*.log
+          if-no-files-found: ignore
+          retention-days: 14
