@@ -1,148 +1,59 @@
-name: Build Android APK
-
-# Android packaging needs Unreal Engine 5.4 with its Android toolchain
-# (SDK 34, NDK r25b, JDK 17). Epic's official dev container images only support
-# Windows and Linux targets -- Android cross-compilation is not included -- so
-# this workflow uses a self-hosted runner that has the engine installed.
-# Setup instructions: docs/CI_APK.md
+name: TILL DIE Android APK
 
 on:
   workflow_dispatch:
-    inputs:
-      configuration:
-        description: Build configuration
-        type: choice
-        options:
-          - Development
-          - Shipping
-        default: Development
-      texture_format:
-        description: Cooked texture format
-        type: choice
-        options:
-          - ASTC
-          - Multi
-        default: ASTC
-      release_tag:
-        description: Optional release tag (e.g. v0.1.0). When set, the APK is attached to a GitHub Release and a direct download link is printed.
-        type: string
-        required: false
-        default: ""
   push:
-    tags:
-      - "v*"
+    branches: [main]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: android-apk-${{ github.ref }}
-  cancel-in-progress: false
+  group: till-die-android-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  package:
-    name: Package ${{ inputs.configuration || 'Development' }} APK
-    runs-on: [self-hosted, unreal-5.4]
-    timeout-minutes: 300
+  build:
+    name: Unity Android ARM64 APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
-      CONFIGURATION: ${{ inputs.configuration || 'Development' }}
-      TEXTURE_FORMAT: ${{ inputs.texture_format || 'ASTC' }}
+      UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+      UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+      UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+      TILLDIE_OUTPUT: /github/workspace/Builds
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
-      - name: Locate Unreal Engine 5.4
+      - name: Build Android APK
+        uses: game-ci/unity-builder@v4
+        with:
+          unityVersion: 2022.3.62f1
+          targetPlatform: Android
+          projectPath: UnityProject
+          buildMethod: TillDie.EditorTools.BuildAndroid.BuildFromCommandLine
+          manualExit: true
+          buildsPath: Builds
+          buildName: TILLDIE-arm64.apk
+      - name: Verify APK exists
         shell: bash
         run: |
-          set -euo pipefail
-          candidates=(
-            "${UE_ROOT:-}"
-            "${UNREAL_ENGINE_ROOT:-}"
-            "C:/Program Files/Epic Games/UE_5.4"
-            "/Users/Shared/Epic Games/UE_5.4"
-            "$HOME/UnrealEngine"
-            "/opt/UnrealEngine"
-          )
-          for candidate in "${candidates[@]}"; do
-            [ -n "$candidate" ] || continue
-            if [ -f "$candidate/Engine/Build/BatchFiles/RunUAT.sh" ] || [ -f "$candidate/Engine/Build/BatchFiles/RunUAT.bat" ]; then
-              echo "UE_ROOT=$candidate" >> "$GITHUB_ENV"
-              echo "Using Unreal Engine at $candidate"
-              exit 0
-            fi
-          done
-          echo "::error::Unreal Engine 5.4 not found. Set UE_ROOT in the runner environment or install the engine in a default location. See docs/CI_APK.md."
-          exit 1
-
-      - name: Check Android toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
-            echo "::warning::Neither ANDROID_HOME nor ANDROID_SDK_ROOT is set. Packaging fails unless the runner's Project Settings point at an SDK."
-          fi
-          if [ -z "${JAVA_HOME:-}" ]; then
-            echo "::warning::JAVA_HOME is not set. Unreal Engine 5.4 expects JDK 17."
-          fi
-          if [ -z "${NDKROOT:-}" ] && [ -z "${ANDROID_NDK_ROOT:-}" ]; then
-            echo "::warning::NDKROOT/ANDROID_NDK_ROOT is not set. Unreal Engine 5.4 expects NDK r25b."
-          fi
-
-      - name: Cook and package
-        shell: bash
-        run: bash ci/build_apk.sh
-
-      - name: Collect APK and checksum
-        id: package
-        shell: bash
-        run: |
-          set -euo pipefail
-          apk="$(head -n 1 Build/AndroidCI/apk-path.txt)"
-          if [ ! -f "$apk" ]; then
-            echo "::error::Expected APK not found at $apk"
-            exit 1
-          fi
-          ( cd "$(dirname "$apk")" && sha256sum "$(basename "$apk")" > "$(basename "$apk").sha256" )
-          echo "apk=$apk" >> "$GITHUB_OUTPUT"
-          echo "apk_name=$(basename "$apk")" >> "$GITHUB_OUTPUT"
-          echo "### APK built: \`$(basename "$apk")\` ($(du -h "$apk" | cut -f 1))" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload APK artifact
+          test -f Builds/TILLDIE-arm64.apk
+          ls -lh Builds/TILLDIE-arm64.apk
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: TILLDIE-${{ env.CONFIGURATION }}-arm64-${{ github.run_number }}
-          path: |
-            Build/AndroidCI/apk/*.apk
-            Build/AndroidCI/apk/*.sha256
+          name: TILL-DIE-Android-ARM64
+          path: Builds/TILLDIE-arm64.apk
           if-no-files-found: error
           retention-days: 30
-
-      - name: Publish GitHub Release
-        if: ${{ inputs.release_tag != '' || startsWith(github.ref, 'refs/tags/v') }}
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          tag="${{ inputs.release_tag }}"
-          if [ -z "$tag" ]; then
-            tag="${GITHUB_REF_NAME}"
-          fi
-          apk="$(head -n 1 Build/AndroidCI/apk-path.txt)"
-          dir="$(dirname "$apk")"
-          name="$(basename "$apk")"
-          notes="TILL DIE — Android arm64, ${CONFIGURATION} configuration, ${TEXTURE_FORMAT} textures. Built from ${GITHUB_SHA}."
-          if gh release view "$tag" > /dev/null 2>&1; then
-            gh release upload "$tag" "$apk" "$dir/$name.sha256" --clobber
-          else
-            gh release create "$tag" "$apk" "$dir/$name.sha256" --title "TILL DIE $tag" --notes "$notes"
-          fi
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${tag}/${name}"
-          {
-            echo "### Direct APK download"
-            echo
-            echo "$url"
-            echo
-            echo "Install with \`adb install -r ${name}\`."
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "Direct download: $url"
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: till-die-build-logs
+          path: |
+            **/Editor.log
+            **/*.log
+          if-no-files-found: ignore
+          retention-days: 14
